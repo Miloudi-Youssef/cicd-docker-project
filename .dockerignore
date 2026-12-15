@@ -1,0 +1,8 @@
+node_modules
+.git
+.github
+tests
+README.md
+.dockerignore
+compose.yaml
+stack.yml

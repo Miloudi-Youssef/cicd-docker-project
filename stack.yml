@@ -1,0 +1,17 @@
+services:
+  app:
+    image: ${IMAGE}
+    ports:
+      - "3000:3000"
+    environment:
+      APP_VERSION: ${VERSION}
+    deploy:
+      replicas: 1
+      update_config:
+        parallelism: 1
+        order: start-first
+        monitor: 30s
+        failure_action: rollback
+      rollback_config:
+        parallelism: 1
+        order: stop-first
