@@ -1,7 +1,5 @@
 # cicd-docker-project
 
-Miloudi Youcef, Chantin Noah, Ouazib Djamel.
-
 ## Description
 
 This project automates the build, test, and deployment of a Node.js application using Docker and GitHub Actions.
@@ -38,6 +36,33 @@ The release pipeline triggers on tags matching `v*`. It runs three jobs in seque
 ## Production server
 
 The application runs on an Oracle Cloud VM. Docker Swarm manages the container. The update strategy is 'start-first', so the new container starts before the old one stops.
+
+## Deployed application
+
+The application is accessible at: `http://89.168.58.167:3000`
+
+## How to trigger a release
+
+Create and push a git tag matching `v*`.
+
+```bash
+git tag v1.2.1
+git push origin v1.2.1
+```
+
+This triggers the full pipeline: tests, Docker image build, publication to GHCR, and automatic deployment to the production server.
+
+## How to roll back
+
+The deploy job saves the previously running image before each deployment. If the health check fails, it rolls back automatically by running `docker service update --image` with the previous image.
+
+To roll back manually, SSH into the server and run:
+
+```bash
+docker service update --image ghcr.io/miloudi-youssef/cicd-docker-project:v1.x.x cicd_app
+```
+
+Replace `v1.x.x` with the version you want to restore.
 
 ## Running locally
 
