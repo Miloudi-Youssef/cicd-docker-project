@@ -5,104 +5,240 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Task Manager</title>
   <style>
-    * { box-sizing: border-box; margin: 0; padding: 0; }
-    body { font-family: system-ui, sans-serif; background: #0f172a; color: #e2e8f0; min-height: 100vh; }
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: system-ui, -apple-system, sans-serif;
+      background: #0f172a;
+      color: #e2e8f0;
+      min-height: 100vh;
+      line-height: 1.5;
+    }
 
-    header { background: #1e293b; padding: 1.5rem 2rem; border-bottom: 1px solid #334155; }
-    header h1 { font-size: 1.4rem; font-weight: 600; }
+    header {
+      background: #1e293b;
+      border-bottom: 1px solid #334155;
+      padding: 1.1rem 2rem;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+    header h1 { font-size: 1.15rem; font-weight: 600; letter-spacing: -0.01em; }
+    .version-badge {
+      background: #0f2a4a;
+      color: #60a5fa;
+      border: 1px solid #1d4ed8;
+      border-radius: 999px;
+      font-size: 0.72rem;
+      padding: 0.2rem 0.65rem;
+      font-family: monospace;
+    }
 
     .notice {
-      background: #0f2a4a;
-      border-left: 4px solid #3b82f6;
-      padding: 0.8rem 2rem;
-      font-size: 0.85rem;
-      color: #94a3b8;
+      background: #0a1628;
+      border-bottom: 1px solid #1e293b;
+      padding: 0.7rem 2rem;
+      font-size: 0.78rem;
+      color: #475569;
       line-height: 1.6;
     }
 
     .status-bar {
-      background: #1e293b;
-      border-bottom: 1px solid #334155;
-      padding: 0.5rem 2rem;
-      font-size: 0.8rem;
-      color: #64748b;
+      background: #020617;
+      border-bottom: 1px solid #0f172a;
+      padding: 0.35rem 2rem;
+      font-size: 0.72rem;
+      color: #334155;
       display: flex;
-      gap: 2rem;
-      flex-wrap: wrap;
+      gap: 1.5rem;
+      align-items: center;
     }
-    .status-bar span { display: flex; align-items: center; gap: 0.4rem; }
-    .dot { width: 8px; height: 8px; border-radius: 50%; background: #22c55e; display: inline-block; }
+    .dot {
+      width: 6px; height: 6px;
+      border-radius: 50%;
+      background: #22c55e;
+      display: inline-block;
+      margin-right: 0.3rem;
+      box-shadow: 0 0 5px #22c55e88;
+    }
 
-    main { max-width: 620px; margin: 2rem auto; padding: 0 1rem; }
+    main { max-width: 560px; margin: 2rem auto; padding: 0 1.5rem; }
 
-    .add-form { display: flex; gap: 0.5rem; margin-bottom: 1.5rem; }
+    .add-form { display: flex; gap: 0.5rem; margin-bottom: 1rem; }
     input[type="text"] {
       flex: 1;
       padding: 0.65rem 1rem;
-      border-radius: 6px;
+      border-radius: 8px;
       border: 1px solid #334155;
       background: #1e293b;
       color: #e2e8f0;
-      font-size: 0.95rem;
+      font-size: 0.9rem;
       outline: none;
+      transition: border-color 0.15s;
     }
     input[type="text"]:focus { border-color: #3b82f6; }
-    button {
-      padding: 0.65rem 1.2rem;
-      border-radius: 6px;
+    input[type="text"]::placeholder { color: #334155; }
+
+    .add-btn {
+      padding: 0.65rem 1rem;
+      border-radius: 8px;
       border: none;
       background: #3b82f6;
       color: white;
-      font-size: 0.95rem;
+      font-size: 0.9rem;
       cursor: pointer;
+      transition: background 0.15s;
+      white-space: nowrap;
     }
-    button:hover { background: #2563eb; }
+    .add-btn:hover { background: #2563eb; }
+    .add-btn:active { background: #1d4ed8; }
 
-    ul { list-style: none; display: flex; flex-direction: column; gap: 0.5rem; }
-    li {
+    .filters {
+      display: flex;
+      gap: 0;
+      margin-bottom: 1rem;
+      border-bottom: 1px solid #1e293b;
+    }
+    .filter-btn {
+      background: none;
+      border: none;
+      border-bottom: 2px solid transparent;
+      color: #475569;
+      font-size: 0.82rem;
+      padding: 0.4rem 0.8rem;
+      cursor: pointer;
+      transition: color 0.15s, border-color 0.15s;
+      margin-bottom: -1px;
+    }
+    .filter-btn.active { color: #e2e8f0; border-bottom-color: #3b82f6; }
+    .filter-btn:hover:not(.active) { color: #94a3b8; }
+
+    .task-list { list-style: none; display: flex; flex-direction: column; gap: 0.35rem; }
+
+    .task-item {
       background: #1e293b;
       border: 1px solid #334155;
       border-radius: 8px;
-      padding: 0.75rem 1rem;
+      padding: 0.7rem 0.9rem;
+      display: flex;
+      align-items: center;
+      gap: 0.7rem;
+      transition: border-color 0.15s;
+      animation: fadeIn 0.15s ease;
     }
-    .task-id { color: #475569; font-size: 0.75rem; margin-right: 0.5rem; }
-    .empty { color: #475569; text-align: center; padding: 2rem; font-size: 0.9rem; }
+    .task-item:hover { border-color: #475569; }
+    .task-item.done { opacity: 0.45; }
+
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(-4px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    .task-check {
+      width: 17px; height: 17px;
+      border: 2px solid #475569;
+      border-radius: 4px;
+      cursor: pointer;
+      flex-shrink: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transition: background 0.15s, border-color 0.15s;
+    }
+    .task-check:hover { border-color: #22c55e; }
+    .task-check.checked { background: #22c55e; border-color: #22c55e; }
+    .task-check.checked::after { content: '✓'; font-size: 10px; color: white; font-weight: 700; }
+
+    .task-title {
+      flex: 1;
+      font-size: 0.88rem;
+      word-break: break-word;
+    }
+    .task-item.done .task-title {
+      text-decoration: line-through;
+      color: #475569;
+    }
+
+    .task-id { color: #1e293b; font-size: 0.7rem; font-family: monospace; flex-shrink: 0; }
+    .task-item:hover .task-id { color: #334155; }
+
+    .delete-btn {
+      background: none;
+      border: none;
+      color: #334155;
+      cursor: pointer;
+      font-size: 0.85rem;
+      padding: 0.15rem 0.3rem;
+      border-radius: 4px;
+      opacity: 0;
+      transition: color 0.15s, opacity 0.15s;
+      flex-shrink: 0;
+      line-height: 1;
+    }
+    .task-item:hover .delete-btn { opacity: 1; }
+    .delete-btn:hover { color: #ef4444; }
+
+    .task-footer {
+      margin-top: 0.75rem;
+      font-size: 0.75rem;
+      color: #334155;
+      text-align: right;
+    }
+
+    .empty {
+      text-align: center;
+      padding: 2.5rem 1rem;
+      color: #334155;
+      font-size: 0.85rem;
+    }
   </style>
 </head>
 <body>
 
   <header>
     <h1>Task Manager</h1>
+    <span class="version-badge" id="version-badge">loading</span>
   </header>
 
   <div class="notice">
     This interface is simplified to demonstrate the application running on Docker with an automated CI/CD pipeline.
-    Every push to a version tag runs the tests, builds and publishes a Docker image to GHCR, then deploys it automatically to the production server via SSH and Docker Swarm.
-    The version shown below is injected at build time, confirming that the full pipeline ran end to end.
+    Every version tag triggers tests, a Docker image build and push to GHCR, then an automatic deployment via SSH and Docker Swarm.
+    The version badge confirms the full pipeline ran end to end.
   </div>
 
   <div class="status-bar" id="status-bar">
-    <span>Loading...</span>
+    <span>Connecting...</span>
   </div>
 
   <main>
     <div class="add-form">
-      <input type="text" id="task-input" placeholder="New task..." />
-      <button onclick="addTask()">Add</button>
+      <input type="text" id="task-input" placeholder="New task..." autocomplete="off" />
+      <button class="add-btn" onclick="addTask()">Add</button>
     </div>
-    <ul id="task-list"></ul>
+
+    <div class="filters">
+      <button class="filter-btn active" onclick="setFilter('all', this)">All</button>
+      <button class="filter-btn" onclick="setFilter('active', this)">Active</button>
+      <button class="filter-btn" onclick="setFilter('done', this)">Done</button>
+    </div>
+
+    <ul class="task-list" id="task-list"></ul>
+    <div class="task-footer" id="task-footer"></div>
   </main>
 
   <script>
+    let allTasks = [];
+    let filter = 'all';
+
     async function loadStatus() {
       try {
         const res = await fetch('/health');
         const data = await res.json();
+        document.getElementById('version-badge').textContent = data.version;
         document.getElementById('status-bar').innerHTML = `
-          <span><span class="dot"></span> Status: ${data.status}</span>
+          <span><span class="dot"></span>Status: ${data.status}</span>
           <span>Version: ${data.version}</span>
           <span>Deployed via GitHub Actions</span>
-          <span>Running on Docker Swarm</span>
+          <span>Docker Swarm</span>
         `;
       } catch {
         document.getElementById('status-bar').innerHTML = '<span>Status: unreachable</span>';
@@ -112,31 +248,81 @@
     async function loadTasks() {
       try {
         const res = await fetch('/tasks');
-        const tasks = await res.json();
-        const list = document.getElementById('task-list');
-        if (tasks.length === 0) {
-          list.innerHTML = '<li class="empty">No tasks yet. Add one above.</li>';
-          return;
-        }
-        list.innerHTML = tasks.map(t =>
-          `<li><span class="task-id">#${t.id}</span>${t.title}</li>`
-        ).join('');
+        allTasks = await res.json();
+        render();
       } catch {
         document.getElementById('task-list').innerHTML = '<li class="empty">Could not load tasks.</li>';
       }
+    }
+
+    function render() {
+      const list = document.getElementById('task-list');
+      const footer = document.getElementById('task-footer');
+
+      const filtered = allTasks.filter(t => {
+        if (filter === 'active') return !t.done;
+        if (filter === 'done') return t.done;
+        return true;
+      });
+
+      if (filtered.length === 0) {
+        const msg = filter === 'done' ? 'No completed tasks.'
+                  : filter === 'active' ? 'No active tasks.'
+                  : 'No tasks yet. Add one above.';
+        list.innerHTML = `<li class="empty">${msg}</li>`;
+      } else {
+        list.innerHTML = filtered.map(t => `
+          <li class="task-item${t.done ? ' done' : ''}" id="task-${t.id}">
+            <div class="task-check${t.done ? ' checked' : ''}" onclick="toggleTask(${t.id})"></div>
+            <span class="task-title">${escapeHtml(t.title)}</span>
+            <span class="task-id">#${t.id}</span>
+            <button class="delete-btn" onclick="deleteTask(${t.id})" title="Delete">✕</button>
+          </li>
+        `).join('');
+      }
+
+      const remaining = allTasks.filter(t => !t.done).length;
+      const total = allTasks.length;
+      footer.textContent = total === 0 ? '' : `${remaining} of ${total} remaining`;
+    }
+
+    function setFilter(f, btn) {
+      filter = f;
+      document.querySelectorAll('.filter-btn').forEach(b => b.classList.remove('active'));
+      btn.classList.add('active');
+      render();
     }
 
     async function addTask() {
       const input = document.getElementById('task-input');
       const title = input.value.trim();
       if (!title) return;
-      await fetch('/tasks', {
+      const res = await fetch('/tasks', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ title })
       });
+      const task = await res.json();
+      allTasks.push(task);
       input.value = '';
-      loadTasks();
+      render();
+    }
+
+    async function toggleTask(id) {
+      const res = await fetch(`/tasks/${id}`, { method: 'PATCH' });
+      const updated = await res.json();
+      allTasks = allTasks.map(t => t.id === id ? updated : t);
+      render();
+    }
+
+    async function deleteTask(id) {
+      await fetch(`/tasks/${id}`, { method: 'DELETE' });
+      allTasks = allTasks.filter(t => t.id !== id);
+      render();
+    }
+
+    function escapeHtml(str) {
+      return str.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
     }
 
     document.getElementById('task-input').addEventListener('keydown', e => {
