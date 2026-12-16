@@ -109,8 +109,10 @@ jobs:
           ACTOR="$4"
 
           PREVIOUS=""
+          PREVIOUS_VERSION=""
           if docker service inspect cicd_app > /dev/null 2>&1; then
             PREVIOUS=$(docker service inspect cicd_app --format '{{.Spec.TaskTemplate.ContainerSpec.Image}}' | cut -d@ -f1)
+            PREVIOUS_VERSION=$(docker service inspect cicd_app --format '{{range .Spec.TaskTemplate.ContainerSpec.Env}}{{.}}{{"\n"}}{{end}}' | grep '^APP_VERSION=' | cut -d= -f2)
           fi
 
           echo "$GH_TOKEN" | docker login ghcr.io -u "$ACTOR" --password-stdin
@@ -134,7 +136,7 @@ jobs:
             echo "Health check failed"
             if [ -n "$PREVIOUS" ]; then
               echo "Rolling back to: $PREVIOUS"
-              docker service update --image "$PREVIOUS" cicd_app
+              docker service update --image "$PREVIOUS" --env-add APP_VERSION="$PREVIOUS_VERSION" cicd_app
             else
               echo "First deploy failed, no previous version to roll back to"
             fi
