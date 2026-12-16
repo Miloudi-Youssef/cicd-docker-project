@@ -1,0 +1,151 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Task Manager</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body { font-family: system-ui, sans-serif; background: #0f172a; color: #e2e8f0; min-height: 100vh; }
+
+    header { background: #1e293b; padding: 1.5rem 2rem; border-bottom: 1px solid #334155; }
+    header h1 { font-size: 1.4rem; font-weight: 600; }
+
+    .notice {
+      background: #0f2a4a;
+      border-left: 4px solid #3b82f6;
+      padding: 0.8rem 2rem;
+      font-size: 0.85rem;
+      color: #94a3b8;
+      line-height: 1.6;
+    }
+
+    .status-bar {
+      background: #1e293b;
+      border-bottom: 1px solid #334155;
+      padding: 0.5rem 2rem;
+      font-size: 0.8rem;
+      color: #64748b;
+      display: flex;
+      gap: 2rem;
+      flex-wrap: wrap;
+    }
+    .status-bar span { display: flex; align-items: center; gap: 0.4rem; }
+    .dot { width: 8px; height: 8px; border-radius: 50%; background: #22c55e; display: inline-block; }
+
+    main { max-width: 620px; margin: 2rem auto; padding: 0 1rem; }
+
+    .add-form { display: flex; gap: 0.5rem; margin-bottom: 1.5rem; }
+    input[type="text"] {
+      flex: 1;
+      padding: 0.65rem 1rem;
+      border-radius: 6px;
+      border: 1px solid #334155;
+      background: #1e293b;
+      color: #e2e8f0;
+      font-size: 0.95rem;
+      outline: none;
+    }
+    input[type="text"]:focus { border-color: #3b82f6; }
+    button {
+      padding: 0.65rem 1.2rem;
+      border-radius: 6px;
+      border: none;
+      background: #3b82f6;
+      color: white;
+      font-size: 0.95rem;
+      cursor: pointer;
+    }
+    button:hover { background: #2563eb; }
+
+    ul { list-style: none; display: flex; flex-direction: column; gap: 0.5rem; }
+    li {
+      background: #1e293b;
+      border: 1px solid #334155;
+      border-radius: 8px;
+      padding: 0.75rem 1rem;
+    }
+    .task-id { color: #475569; font-size: 0.75rem; margin-right: 0.5rem; }
+    .empty { color: #475569; text-align: center; padding: 2rem; font-size: 0.9rem; }
+  </style>
+</head>
+<body>
+
+  <header>
+    <h1>Task Manager</h1>
+  </header>
+
+  <div class="notice">
+    This interface is simplified to demonstrate the application running on Docker with an automated CI/CD pipeline.
+    Every push to a version tag runs the tests, builds and publishes a Docker image to GHCR, then deploys it automatically to the production server via SSH and Docker Swarm.
+    The version shown below is injected at build time, confirming that the full pipeline ran end to end.
+  </div>
+
+  <div class="status-bar" id="status-bar">
+    <span>Loading...</span>
+  </div>
+
+  <main>
+    <div class="add-form">
+      <input type="text" id="task-input" placeholder="New task..." />
+      <button onclick="addTask()">Add</button>
+    </div>
+    <ul id="task-list"></ul>
+  </main>
+
+  <script>
+    async function loadStatus() {
+      try {
+        const res = await fetch('/health');
+        const data = await res.json();
+        document.getElementById('status-bar').innerHTML = `
+          <span><span class="dot"></span> Status: ${data.status}</span>
+          <span>Version: ${data.version}</span>
+          <span>Deployed via GitHub Actions</span>
+          <span>Running on Docker Swarm</span>
+        `;
+      } catch {
+        document.getElementById('status-bar').innerHTML = '<span>Status: unreachable</span>';
+      }
+    }
+
+    async function loadTasks() {
+      try {
+        const res = await fetch('/tasks');
+        const tasks = await res.json();
+        const list = document.getElementById('task-list');
+        if (tasks.length === 0) {
+          list.innerHTML = '<li class="empty">No tasks yet. Add one above.</li>';
+          return;
+        }
+        list.innerHTML = tasks.map(t =>
+          `<li><span class="task-id">#${t.id}</span>${t.title}</li>`
+        ).join('');
+      } catch {
+        document.getElementById('task-list').innerHTML = '<li class="empty">Could not load tasks.</li>';
+      }
+    }
+
+    async function addTask() {
+      const input = document.getElementById('task-input');
+      const title = input.value.trim();
+      if (!title) return;
+      await fetch('/tasks', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ title })
+      });
+      input.value = '';
+      loadTasks();
+    }
+
+    document.getElementById('task-input').addEventListener('keydown', e => {
+      if (e.key === 'Enter') addTask();
+    });
+
+    loadStatus();
+    loadTasks();
+  </script>
+
+</body>
+</html>
