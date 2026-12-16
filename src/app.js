@@ -12,7 +12,7 @@ const tasks = [];
 let nextId = 1;
 
 app.get('/health', (req, res) => {
-  res.status(500).json({ status: 'error', version: process.env.APP_VERSION ?? 'dev' });
+  res.json({ status: 'ok', version: process.env.APP_VERSION ?? 'dev' });
 });
 
 app.get('/version', (req, res) => {
