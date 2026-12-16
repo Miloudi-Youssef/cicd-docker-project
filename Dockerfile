@@ -6,6 +6,7 @@ COPY package*.json ./
 RUN npm ci --omit=dev
 
 COPY src/ ./src/
+COPY public/ ./public/
 
 ARG VERSION=dev
 ENV APP_VERSION=$VERSION
